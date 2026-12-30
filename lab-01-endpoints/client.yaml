@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: client
+  namespace: cilium-lab-01
+  labels:
+    app: client
+    tier: frontend
+spec:
+  containers:
+    - name: client
+      image: curlimages/curl:latest
+      command: ["sleep", "86400"]
