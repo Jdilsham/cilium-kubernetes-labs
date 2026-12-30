@@ -1,0 +1,70 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx-config
+  namespace: cilium-lab-03
+data:
+  default.conf: |
+    server {
+      listen 80;
+      default_type text/plain;
+
+      location = /public {
+        return 200 "Public API Access Granted\n";
+      }
+
+      location = /admin {
+        return 200 "Admin API Access Granted\n";
+      }
+
+      location = /health {
+        return 200 "Application Healthy\n";
+      }
+
+      location / {
+        return 404 "Endpoint Not Found\n";
+      }
+    }
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: cilium-lab-03
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:alpine
+          ports:
+            - containerPort: 80
+          volumeMounts:
+            - name: config
+              mountPath: /etc/nginx/conf.d
+      volumes:
+        - name: config
+          configMap:
+            name: nginx-config
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-service
+  namespace: cilium-lab-03
+spec:
+  selector:
+    app: backend
+  ports:
+    - port: 80
+      targetPort: 80
+      protocol: TCP

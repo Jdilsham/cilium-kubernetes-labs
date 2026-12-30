@@ -1,0 +1,27 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: backend-l7-policy
+  namespace: cilium-lab-03
+spec:
+  endpointSelector:
+    matchLabels:
+      app: backend
+
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app: client
+
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+
+          rules:
+            http:
+              - method: "GET"
+                path: "^/public$"
+
+              - method: "GET"
+                path: "^/health$"
