@@ -1,0 +1,10 @@
+# For the dedicated single-node Minikube profile cilium-kpr.
+# install.sh supplies the direct Kubernetes API host and port.
+kubeProxyReplacement: true
+operator:
+  replicas: 1
+ipam:
+  mode: cluster-pool
+  operator:
+    clusterPoolIPv4PodCIDRList:
+      - "10.244.0.0/16"
