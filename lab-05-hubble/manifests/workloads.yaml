@@ -1,0 +1,100 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api-config
+  namespace: cilium-lab-05
+data:
+  default.conf: |
+    server {
+      listen 80;
+      access_log /dev/stdout;
+      default_type text/plain;
+
+      location = /public {
+        return 200 "public response\n";
+      }
+
+      location = /admin {
+        return 200 "admin demo response\n";
+      }
+
+      location = /error {
+        return 503 "simulated backend outage\n";
+      }
+
+      location / {
+        return 404 "unknown route\n";
+      }
+    }
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: api
+  namespace: cilium-lab-05
+  labels:
+    app: api
+spec:
+  automountServiceAccountToken: false
+  containers:
+    - name: nginx
+      image: nginx:alpine
+      imagePullPolicy: IfNotPresent
+      ports:
+        - containerPort: 80
+      readinessProbe:
+        tcpSocket:
+          port: 80
+        periodSeconds: 3
+      volumeMounts:
+        - name: config
+          mountPath: /etc/nginx/conf.d
+          readOnly: true
+  volumes:
+    - name: config
+      configMap:
+        name: api-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  namespace: cilium-lab-05
+spec:
+  selector:
+    app: api
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+      protocol: TCP
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: client
+  namespace: cilium-lab-05
+  labels:
+    app: client
+spec:
+  automountServiceAccountToken: false
+  containers:
+    - name: client
+      image: curlimages/curl:latest
+      imagePullPolicy: Never
+      command: ["sleep", "86400"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: guest
+  namespace: cilium-lab-05
+  labels:
+    app: guest
+spec:
+  automountServiceAccountToken: false
+  containers:
+    - name: guest
+      image: curlimages/curl:latest
+      imagePullPolicy: Never
+      command: ["sleep", "86400"]
